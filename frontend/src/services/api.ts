@@ -39,6 +39,12 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     } catch {
       // keep status text
     }
+    if (resp.status === 401 && path !== "/auth/login" && path !== "/auth/register") {
+      setStoredToken(null);
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
     throw new ApiError(resp.status, detail);
   }
   return resp.json() as Promise<T>;

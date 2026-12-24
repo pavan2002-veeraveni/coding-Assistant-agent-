@@ -50,6 +50,11 @@ def _infer_category(filename: str) -> str:
     return "custom"
 
 
+def _det_uuid(key: str) -> uuid.UUID:
+    """Return a deterministic UUID v5 so every serverless cold start shares identical IDs."""
+    return uuid.uuid5(uuid.NAMESPACE_DNS, f"topic9-coding-assistant.{key}")
+
+
 def bootstrap_sqlite_demo() -> None:
     settings = get_settings()
     if not settings.database_url.startswith("sqlite"):
@@ -62,6 +67,7 @@ def bootstrap_sqlite_demo() -> None:
             return  # already seeded
 
         admin = User(
+            id=_det_uuid(f"user.{settings.seed_admin_email}"),
             email=settings.seed_admin_email,
             username=settings.seed_admin_username,
             hashed_password=hash_password(settings.seed_admin_password),
@@ -73,6 +79,7 @@ def bootstrap_sqlite_demo() -> None:
 
         bench_cfg = json.loads((settings.benchmarks_dir / "benchmark_config.json").read_text(encoding="utf-8"))
         project = Project(
+            id=_det_uuid("project.sample-billing-repository"),
             owner_id=admin.id,
             name="Sample Billing Repository",
             description="Topic 9 billing & invoice processing repository used for autonomous debugging and the 5-bug benchmark.",
@@ -87,6 +94,7 @@ def bootstrap_sqlite_demo() -> None:
         bug_map: dict[str, BugTask] = {}
         for item in bench_cfg.get("bugs", []):
             bt = BugTask(
+                id=_det_uuid(f"bug.{item['bug_key']}"),
                 project_id=project.id,
                 bug_key=item["bug_key"],
                 category=item["category"],
@@ -103,8 +111,8 @@ def bootstrap_sqlite_demo() -> None:
             bug_map[item["category"]] = bt
 
         # Import real recorded Docker traces (rev + norev + live Gemini trace)
-        rev_batch_id = uuid.uuid4()
-        norev_batch_id = uuid.uuid4()
+        rev_batch_id = _det_uuid("batch.rev")
+        norev_batch_id = _det_uuid("batch.norev")
         now = datetime.now(timezone.utc)
 
         for entry in _load_trace_runs(settings.traces_dir, "bench_") + _load_trace_runs(settings.traces_dir, "live_gemini_"):
@@ -116,6 +124,7 @@ def bootstrap_sqlite_demo() -> None:
             is_rev = "_norev" not in fname
 
             run = AgentRun(
+                id=_det_uuid(f"run.{fname}"),
                 project_id=project.id,
                 bug_task_id=bt.id if bt else None,
                 triggered_by_id=admin.id,
@@ -226,6 +235,7 @@ def bootstrap_sqlite_demo() -> None:
                 repeat_count = 3 if is_rev else 1
                 for rnum in range(1, repeat_count + 1):
                     bm = BenchmarkRun(
+                        id=_det_uuid(f"bm.{fname}.{rnum}"),
                         batch_id=batch_id,
                         bug_task_id=bt.id,
                         agent_run_id=run.id,
@@ -250,6 +260,7 @@ def bootstrap_sqlite_demo() -> None:
                     db.flush()
                     db.add(
                         BenchmarkMetric(
+                            id=_det_uuid(f"bmm.{fname}.{rnum}"),
                             benchmark_run_id=bm.id,
                             batch_id=batch_id,
                             resolve_score=1.0 if d.get("resolved") else 0.0,

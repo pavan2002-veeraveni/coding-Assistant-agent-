@@ -54,6 +54,7 @@ def get_current_user(
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
+    settings = get_settings()
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -74,6 +75,12 @@ def get_current_user(
         ) from exc
 
     user = db.get(User, user_id)
+    if (user is None or not user.is_active) and settings.database_url.startswith("sqlite"):
+        # Handle stale/cross-instance JWTs cleanly on stateless SQLite demo deploys
+        username = payload.get("username")
+        if username == settings.seed_admin_username:
+            from sqlalchemy import select
+            user = db.scalar(select(User).where(User.email == settings.seed_admin_email))
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive.")
     return user
