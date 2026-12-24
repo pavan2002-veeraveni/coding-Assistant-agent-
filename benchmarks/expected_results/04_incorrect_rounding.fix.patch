@@ -1,0 +1,10 @@
+--- a/src/billing/invoice.py
++++ b/src/billing/invoice.py
+@@ -35,4 +35,5 @@
+     if dec_amount < 0 or dec_tax < 0:
+         raise ValueError("amount and tax_rate must be non-negative")
+-    gross = float(amount) * (1.0 + float(tax_rate))
+-    return round(gross, 2)
++    gross = dec_amount * (Decimal("1") + dec_tax)
++    rounded = gross.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
++    return float(rounded)

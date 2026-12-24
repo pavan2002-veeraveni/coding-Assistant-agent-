@@ -1,0 +1,64 @@
+{
+  "benchmark_name": "Topic 9 Seeded Billing Bugs",
+  "repository": "sample-python-repository",
+  "runs_per_bug": 3,
+  "max_patch_attempts": 6,
+  "total_expected_runs": 15,
+  "bugs": [
+    {
+      "bug_key": "off_by_one",
+      "category": "off_by_one",
+      "title": "Pagination slice drops last item",
+      "description": "slice_items() computes an exclusive end index that is one element too short, dropping the last item on every page.",
+      "difficulty": "Low",
+      "target_test": "tests/test_pagination.py",
+      "bug_patch": "benchmarks/seeded_bugs/01_off_by_one.patch",
+      "expected_fix": "benchmarks/expected_results/01_off_by_one.fix.patch",
+      "expected_behavior": "slice_items returns up to page_size items starting from the 1-indexed page boundary."
+    },
+    {
+      "bug_key": "wrong_branch_condition",
+      "category": "wrong_branch_condition",
+      "title": "Gold tier boundary uses strict greater-than",
+      "description": "calculate_discount_rate() checks amount > 500 instead of amount >= 500 for the gold tier, giving orders of exactly 500 an 8% discount instead of 15%.",
+      "difficulty": "Medium",
+      "target_test": "tests/test_billing.py",
+      "bug_patch": "benchmarks/seeded_bugs/02_wrong_branch_condition.patch",
+      "expected_fix": "benchmarks/expected_results/02_wrong_branch_condition.fix.patch",
+      "expected_behavior": "Gold tier orders with amount >= 500 receive a 0.15 discount rate."
+    },
+    {
+      "bug_key": "missing_null_check",
+      "category": "missing_null_check",
+      "title": "Missing null guard on customer.address",
+      "description": "get_billing_city() dereferences customer.address.city without verifying customer or customer.address is present, raising AttributeError on None.",
+      "difficulty": "Medium",
+      "target_test": "tests/test_billing.py",
+      "bug_patch": "benchmarks/seeded_bugs/03_missing_null_check.patch",
+      "expected_fix": "benchmarks/expected_results/03_missing_null_check.fix.patch",
+      "expected_behavior": "Returns the default string when customer is None, customer.address is None, or city is empty."
+    },
+    {
+      "bug_key": "incorrect_rounding",
+      "category": "incorrect_rounding",
+      "title": "Binary float banker's rounding on tax calculation",
+      "description": "apply_tax_and_round() uses float arithmetic and Python round() (ROUND_HALF_EVEN) instead of Decimal ROUND_HALF_UP, causing cent-level discrepancies on 10.005 and 2.675.",
+      "difficulty": "High",
+      "target_test": "tests/test_billing.py",
+      "bug_patch": "benchmarks/seeded_bugs/04_incorrect_rounding.patch",
+      "expected_fix": "benchmarks/expected_results/04_incorrect_rounding.fix.patch",
+      "expected_behavior": "Computes gross total with Decimal and quantizes to 0.01 using ROUND_HALF_UP."
+    },
+    {
+      "bug_key": "broken_import",
+      "category": "broken_import",
+      "title": "Misspelled module import in reporting.py",
+      "description": "reporting.py imports format_usd from billing.currenct instead of billing.currency, triggering ModuleNotFoundError during collection.",
+      "difficulty": "Low",
+      "target_test": "tests/test_reporting.py",
+      "bug_patch": "benchmarks/seeded_bugs/05_broken_import.patch",
+      "expected_fix": "benchmarks/expected_results/05_broken_import.fix.patch",
+      "expected_behavior": "Imports format_usd from billing.currency cleanly."
+    }
+  ]
+}

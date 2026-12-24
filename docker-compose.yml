@@ -1,0 +1,72 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: topic9-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agentic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentic_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-coding_assistant}
+    ports:
+      - "${POSTGRES_PORT:-5439}:5432"
+    volumes:
+      - topic9_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agentic} -d ${POSTGRES_DB:-coding_assistant}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  sandbox-builder:
+    build:
+      context: ./sandbox
+      dockerfile: Dockerfile
+    image: coding-agent-sandbox:latest
+    command: ["python", "--version"]
+    profiles: ["build"]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: topic9-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agentic}:${POSTGRES_PASSWORD:-agentic_dev_pass}@db:5432/${POSTGRES_DB:-coding_assistant}
+      SECRET_KEY: ${SECRET_KEY:-change-this-to-a-long-random-secret-key-at-least-32-chars}
+      LLM_PROVIDER: ${LLM_PROVIDER:-local_heuristic}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SANDBOX_IMAGE: coding-agent-sandbox:latest
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./workspace:/app/workspace:ro
+      - ./benchmarks:/app/benchmarks:ro
+      - ./traces:/app/traces:rw
+      - ./sandbox:/app/sandbox:ro
+      # Control-plane only: needed to spawn ephemeral --network none sandbox containers.
+      # Never mounted into sandbox containers themselves.
+      - /var/run/docker.sock:/var/run/docker.sock
+    profiles: ["full"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: topic9-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+    profiles: ["full"]
+
+volumes:
+  topic9_pgdata:

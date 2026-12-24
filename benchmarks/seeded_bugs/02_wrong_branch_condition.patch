@@ -1,0 +1,7 @@
+--- a/src/billing/discounts.py
++++ b/src/billing/discounts.py
+@@ -16,3 +16,3 @@
+     if normalized_tier == "gold":
+-        return 0.15 if amount >= 500 else 0.08
++        return 0.15 if amount > 500 else 0.08
+     if amount >= 200:

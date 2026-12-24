@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend Tests & Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: agentic
+          POSTGRES_PASSWORD: agentic_ci_password
+          POSTGRES_DB: coding_assistant
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U agentic -d coding_assistant"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://agentic:agentic_ci_password@localhost:5432/coding_assistant
+      SECRET_KEY: ci-only-secret-key-not-for-production-use-at-least-32-chars
+      LLM_PROVIDER: local_heuristic
+      LLM_MODEL: local-diagnostic-v1
+      SEED_ADMIN_EMAIL: admin@topic9.local
+      SEED_ADMIN_USERNAME: admin
+      SEED_ADMIN_PASSWORD: CiOnlyPassword123!
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Run Alembic migrations and seed
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          python seed.py
+
+      - name: Run backend pytest suite
+        working-directory: backend
+        run: pytest -v
+
+  frontend-build:
+    name: Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck and build
+        working-directory: frontend
+        run: npm run build
+
+  sandbox-isolation:
+    name: Docker Sandbox Isolation Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build hardened sandbox image
+        run: docker build -t coding-agent-sandbox:latest sandbox
+
+      - name: Run baseline pytest inside isolated sandbox
+        run: bash sandbox/sandbox.sh "$PWD/workspace/sample-python-repository"
+
+      - name: Verify non-root, read-only mount, and network isolation
+        run: |
+          docker run --rm \
+            --network none \
+            --cpus 1 \
+            --memory 1g \
+            --pids-limit 128 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --read-only \
+            --user 10001:10001 \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=1777 \
+            --tmpfs /work:rw,nosuid,size=128m,uid=10001,gid=10001,mode=0755 \
+            -v "$PWD/workspace/sample-python-repository:/repo:ro" \
+            -w /work \
+            coding-agent-sandbox:latest \
+            python -c "
+          import os, socket
+          assert os.getuid() == 10001, 'must run non-root'
+          ro_ok = False
+          try:
+              open('/repo/write_test.txt', 'w').write('x')
+          except OSError:
+              ro_ok = True
+          assert ro_ok, 'host mount must be read-only'
+          net_blocked = False
+          try:
+              socket.create_connection(('8.8.8.8', 53), timeout=2)
+          except OSError:
+              net_blocked = True
+          assert net_blocked, 'network must be disabled'
+          print('ALL SANDBOX ISOLATION CHECKS PASSED')
+          "
+
+  secret-check:
+    name: Secret Hygiene Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure .env is not tracked and no live keys are committed
+        run: |
+          if git ls-files | grep -qxE '\.env(\.local)?$'; then
+            echo "ERROR: .env file is committed to git!"
+            exit 1
+          fi
+          if git grep -nE 'AQ\.[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{30,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}'; then
+            echo "ERROR: Possible secret detected in tracked files!"
+            exit 1
+          fi
+          echo "Secret hygiene check passed."

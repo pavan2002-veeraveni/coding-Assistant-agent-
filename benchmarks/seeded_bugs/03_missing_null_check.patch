@@ -1,0 +1,8 @@
+--- a/src/billing/customer.py
++++ b/src/billing/customer.py
+@@ -23,4 +23,2 @@
+ def get_billing_city(customer: Optional[Customer], default: str = "UNKNOWN") -> str:
+     """Return the normalized billing city, or default when missing."""
+-    if customer is None or customer.address is None or not customer.address.city:
+-        return default
+     cleaned = customer.address.city.strip()

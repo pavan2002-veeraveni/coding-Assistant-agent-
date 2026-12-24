@@ -1,0 +1,7 @@
+--- a/src/billing/invoice.py
++++ b/src/billing/invoice.py
+@@ -26,3 +26,3 @@
+     start = (page - 1) * page_size
+-    end = start + page_size - 1
++    end = start + page_size
+     return list(items[start:end])

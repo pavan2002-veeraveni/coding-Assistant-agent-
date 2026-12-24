@@ -1,0 +1,287 @@
+{
+  "run_id": "8ffac4f7-98e9-455d-85db-4e23e0b1f5fd",
+  "project_id": "b3cc1f8b-9635-450e-a90e-8a23ea3ca3a1",
+  "repository": "sample-python-repository",
+  "task_description": "[Benchmark missing_null_check #1] Make failing tests in tests/test_billing.py pass. Missing null guard on customer.address",
+  "target_test": "tests/test_billing.py",
+  "provider_mode": "local_heuristic",
+  "model_name": "local-diagnostic-v1",
+  "reviewer_enabled": false,
+  "status": "resolved",
+  "resolved": true,
+  "patch_attempts_count": 2,
+  "reviewer_rejections_count": 0,
+  "reverts_count": 1,
+  "changed_files": [
+    "src/billing/customer.py"
+  ],
+  "diff_lines_added": 2,
+  "diff_lines_deleted": 0,
+  "diff_stat": "src/billing/customer.py | 2 ++\n 1 file changed, 2 insertions(+)",
+  "final_diff": "diff --git a/src/billing/customer.py b/src/billing/customer.py\nindex 297c153..ab34cdd 100644\n--- a/src/billing/customer.py\n+++ b/src/billing/customer.py\n@@ -23,5 +23,7 @@ class Customer:\n \n def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n     \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n+    if customer is None or customer.address is None or not customer.address.city:\n+        return default\n     cleaned = customer.address.city.strip()\n     return cleaned if cleaned else default\n",
+  "baseline_exit_code": 1,
+  "final_exit_code": 0,
+  "tokens_used": 0,
+  "estimated_cost_usd": 0.0,
+  "duration_seconds": 9.2532,
+  "test_duration_seconds": 8.3603,
+  "final_diagnosis": "Resolved 'src/billing/customer.py' on applied patch attempt 2 (1 reverted prior attempt(s), 0 reviewer rejection(s)). Accepted hypothesis: Hypothesis 2: guard customer, customer.address, and empty city before calling .strip().",
+  "patch_attempts": [
+    {
+      "proposal_index": 1,
+      "attempt_number": 1,
+      "hypothesis": "Hypothesis 1: guard missing customer.address before accessing .city.",
+      "changed_files": [
+        "src/billing/customer.py"
+      ],
+      "lines_added": 2,
+      "lines_deleted": 0,
+      "reviewer_decision": "SKIPPED",
+      "reviewer_reason": "Reviewer disabled.",
+      "reviewer_risk_level": "LOW",
+      "applied": true,
+      "accepted": false,
+      "reverted": true,
+      "status": "reverted",
+      "test_exit_code": 1,
+      "test_duration_seconds": 2.1254,
+      "unified_diff": "--- a/src/billing/customer.py\n+++ b/src/billing/customer.py\n@@ -24,4 +24,6 @@\n def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n     \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n+    if customer.address is None:\n+        return default\n     cleaned = customer.address.city.strip()\n     return cleaned if cleaned else default\n"
+    },
+    {
+      "proposal_index": 2,
+      "attempt_number": 2,
+      "hypothesis": "Hypothesis 2: guard customer, customer.address, and empty city before calling .strip().",
+      "changed_files": [
+        "src/billing/customer.py"
+      ],
+      "lines_added": 2,
+      "lines_deleted": 0,
+      "reviewer_decision": "SKIPPED",
+      "reviewer_reason": "Reviewer disabled.",
+      "reviewer_risk_level": "LOW",
+      "applied": true,
+      "accepted": true,
+      "reverted": false,
+      "status": "accepted",
+      "test_exit_code": 0,
+      "test_duration_seconds": 2.5375,
+      "unified_diff": "diff --git a/src/billing/customer.py b/src/billing/customer.py\nindex 297c153..ab34cdd 100644\n--- a/src/billing/customer.py\n+++ b/src/billing/customer.py\n@@ -23,5 +23,7 @@ class Customer:\n \n def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n     \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n+    if customer is None or customer.address is None or not customer.address.city:\n+        return default\n     cleaned = customer.address.city.strip()\n     return cleaned if cleaned else default\n"
+    }
+  ],
+  "events": [
+    {
+      "sequence_number": 1,
+      "agent_state": "initializing",
+      "event_type": "state_change",
+      "tool_name": "",
+      "tool_args": {},
+      "tool_output": "Isolated workspace initialized at commit 72c4c14. Task: [Benchmark missing_null_check #1] Make failing tests in tests/test_billing.py pass. Missing null guard on customer.address",
+      "patch_attempt_number": 0,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 0.0,
+      "timestamp": "2026-12-24T11:10:07.779850+00:00"
+    },
+    {
+      "sequence_number": 2,
+      "agent_state": "reproducing_failure",
+      "event_type": "tool_call",
+      "tool_name": "run_tests",
+      "tool_args": {
+        "target": "tests/test_billing.py"
+      },
+      "tool_output": "exit=1\n....F...                                                                 [100%]\n=================================== FAILURES ===================================\n________________ test_get_billing_city_handles_missing_address _________________\n\n    def test_get_billing_city_handles_missing_address():\n        cust_with_addr = Customer(\"c1\", \"Ada\", address=Address(\"1 Main\", \"  London  \", \"E1\"))\n        cust_no_addr = Customer(\"c2\", \"Grace\", address=None)\n        cust_blank = Customer(\"c3\", \"Linus\", address=Address(\"2 Oak\", \"   \", \"90210\"))\n        assert get_billing_city(cust_with_addr) == \"London\"\n>       assert get_billing_city(cust_no_addr) == \"UNKNOWN\"\n\ntests/test_billing.py:45: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\ncustomer = Customer(customer_id='c2', name='Grace', tier='standard', address=None)\ndefault = 'UNKNOWN'\n\n    def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n        \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n>       cleaned = customer.address.city.strip()\nE       AttributeError: 'NoneType' object has no attribute 'city'\n\nsrc/billing/customer.py:26: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_billing.py::test_get_billing_city_handles_missing_address\n1 failed, 7 passed in 0.03s",
+      "patch_attempt_number": 0,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 3698.57,
+      "timestamp": "2026-12-24T11:10:11.499359+00:00"
+    },
+    {
+      "sequence_number": 3,
+      "agent_state": "searching_repo",
+      "event_type": "tool_call",
+      "tool_name": "grep_repo",
+      "tool_args": {
+        "pattern": "get_billing_city",
+        "glob": "src/**/*.py",
+        "max_hits": 40
+      },
+      "tool_output": "src/billing/__init__.py:4: from .customer import Address, Customer, get_billing_city\nsrc/billing/__init__.py:17: \"get_billing_city\",\nsrc/billing/customer.py:24: def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\nsrc/billing/reporting.py:6: from billing.customer import Customer, get_billing_city\nsrc/billing/reporting.py:11: city = get_billing_city(customer)",
+      "patch_attempt_number": 0,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 9.2,
+      "timestamp": "2026-12-24T11:10:11.513859+00:00"
+    },
+    {
+      "sequence_number": 4,
+      "agent_state": "reading_files",
+      "event_type": "tool_call",
+      "tool_name": "read_span",
+      "tool_args": {
+        "path": "src/billing/customer.py",
+        "start": 1,
+        "end": 120
+      },
+      "tool_output": "1: \"\"\"Customer data structures and billing lookup helpers.\"\"\"\n2: \n3: from __future__ import annotations\n4: \n5: from dataclasses import dataclass\n6: from typing import Optional\n7: \n8: \n9: @dataclass(frozen=True)\n10: class Address:\n11:     street: str\n12:     city: str\n13:     postal_code: str\n14: \n15: \n16: @dataclass(frozen=True)\n17: class Customer:\n18:     customer_id: str\n19:     name: str\n20:     tier: str = \"standard\"\n21:     address: Optional[Address] = None\n22: \n23: \n24: def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n25:     \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n26:     cleaned = customer.address.city.strip()\n27:     return cleaned if cleaned else default",
+      "patch_attempt_number": 0,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 1.04,
+      "timestamp": "2026-12-24T11:10:11.520806+00:00"
+    },
+    {
+      "sequence_number": 5,
+      "agent_state": "proposing_patch",
+      "event_type": "hypothesis",
+      "tool_name": "",
+      "tool_args": {
+        "proposal_index": 1,
+        "files": [
+          "src/billing/customer.py"
+        ],
+        "changed_lines": 2
+      },
+      "tool_output": "Hypothesis 1: guard missing customer.address before accessing .city.",
+      "patch_attempt_number": 1,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 0.0,
+      "timestamp": "2026-12-24T11:10:11.526924+00:00"
+    },
+    {
+      "sequence_number": 6,
+      "agent_state": "applying_patch",
+      "event_type": "tool_call",
+      "tool_name": "apply_patch",
+      "tool_args": {
+        "diff_bytes": 383,
+        "diff_preview": "--- a/src/billing/customer.py\n+++ b/src/billing/customer.py\n@@ -24,4 +24,6 @@\n def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n     \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n+    if customer.address is None:\n+        return default\n     cleaned = customer.address.city.strip()\n     return cleaned if cleaned else default\n"
+      },
+      "tool_output": "patch applied",
+      "patch_attempt_number": 1,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 162.22,
+      "timestamp": "2026-12-24T11:10:11.776414+00:00"
+    },
+    {
+      "sequence_number": 7,
+      "agent_state": "verifying_tests",
+      "event_type": "tool_call",
+      "tool_name": "run_tests",
+      "tool_args": {
+        "target": "tests/test_billing.py"
+      },
+      "tool_output": "exit=1\n....F...                                                                 [100%]\n=================================== FAILURES ===================================\n________________ test_get_billing_city_handles_missing_address _________________\n\n    def test_get_billing_city_handles_missing_address():\n        cust_with_addr = Customer(\"c1\", \"Ada\", address=Address(\"1 Main\", \"  London  \", \"E1\"))\n        cust_no_addr = Customer(\"c2\", \"Grace\", address=None)\n        cust_blank = Customer(\"c3\", \"Linus\", address=Address(\"2 Oak\", \"   \", \"90210\"))\n        assert get_billing_city(cust_with_addr) == \"London\"\n        assert get_billing_city(cust_no_addr) == \"UNKNOWN\"\n>       assert get_billing_city(None) == \"UNKNOWN\"\n\ntests/test_billing.py:46: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\ncustomer = None, default = 'UNKNOWN'\n\n    def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n        \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n>       if customer.address is None:\nE       AttributeError: 'NoneType' object has no attribute 'address'\n\nsrc/billing/customer.py:26: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_billing.py::test_get_billing_city_handles_missing_address\n1 failed, 7 passed in 0.03s",
+      "patch_attempt_number": 1,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 2126.3,
+      "timestamp": "2026-12-24T11:10:13.952503+00:00"
+    },
+    {
+      "sequence_number": 8,
+      "agent_state": "reverting_patch",
+      "event_type": "tool_call",
+      "tool_name": "revert_patch",
+      "tool_args": {},
+      "tool_output": "workspace reverted (reverted files: src/billing/customer.py)",
+      "patch_attempt_number": 1,
+      "reviewer_decision": "",
+      "rollback_status": "reverted",
+      "status": "ok",
+      "duration_ms": 129.35,
+      "timestamp": "2026-12-24T11:10:14.086875+00:00"
+    },
+    {
+      "sequence_number": 9,
+      "agent_state": "proposing_patch",
+      "event_type": "hypothesis",
+      "tool_name": "",
+      "tool_args": {
+        "proposal_index": 2,
+        "files": [
+          "src/billing/customer.py"
+        ],
+        "changed_lines": 2
+      },
+      "tool_output": "Hypothesis 2: guard customer, customer.address, and empty city before calling .strip().",
+      "patch_attempt_number": 2,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 0.0,
+      "timestamp": "2026-12-24T11:10:14.093298+00:00"
+    },
+    {
+      "sequence_number": 10,
+      "agent_state": "applying_patch",
+      "event_type": "tool_call",
+      "tool_name": "apply_patch",
+      "tool_args": {
+        "diff_bytes": 432,
+        "diff_preview": "--- a/src/billing/customer.py\n+++ b/src/billing/customer.py\n@@ -24,4 +24,6 @@\n def get_billing_city(customer: Optional[Customer], default: str = \"UNKNOWN\") -> str:\n     \"\"\"Return the normalized billing city, or default when missing.\"\"\"\n+    if customer is None or customer.address is None or not customer.address.city:\n+        return default\n     cleaned = customer.address.city.strip()\n     return "
+      },
+      "tool_output": "patch applied",
+      "patch_attempt_number": 2,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 133.16,
+      "timestamp": "2026-12-24T11:10:14.288480+00:00"
+    },
+    {
+      "sequence_number": 11,
+      "agent_state": "verifying_tests",
+      "event_type": "tool_call",
+      "tool_name": "run_tests",
+      "tool_args": {
+        "target": "tests/test_billing.py"
+      },
+      "tool_output": "exit=0\n........                                                                 [100%]\n8 passed in 0.03s",
+      "patch_attempt_number": 2,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 2538.26,
+      "timestamp": "2026-12-24T11:10:16.960622+00:00"
+    },
+    {
+      "sequence_number": 12,
+      "agent_state": "accepted",
+      "event_type": "verification",
+      "tool_name": "",
+      "tool_args": {},
+      "tool_output": "Patch accepted! All checks green: {'patch_applied': True, 'protected_files_unchanged': True, 'tests_executed': True, 'exit_code_zero': True, 'workspace_integrity_ok': True}. diff_stat: src/billing/customer.py | 2 ++\n 1 file changed, 2 insertions(+)",
+      "patch_attempt_number": 2,
+      "reviewer_decision": "SKIPPED",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 0.0,
+      "timestamp": "2026-12-24T11:10:16.966546+00:00"
+    },
+    {
+      "sequence_number": 13,
+      "agent_state": "resolved",
+      "event_type": "final_report",
+      "tool_name": "",
+      "tool_args": {},
+      "tool_output": "Resolved 'src/billing/customer.py' on applied patch attempt 2 (1 reverted prior attempt(s), 0 reviewer rejection(s)). Accepted hypothesis: Hypothesis 2: guard customer, customer.address, and empty city before calling .strip().",
+      "patch_attempt_number": 2,
+      "reviewer_decision": "",
+      "rollback_status": "",
+      "status": "ok",
+      "duration_ms": 0.0,
+      "timestamp": "2026-12-24T11:10:17.098726+00:00"
+    }
+  ]
+}

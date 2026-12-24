@@ -1,0 +1,7 @@
+--- a/src/billing/reporting.py
++++ b/src/billing/reporting.py
+@@ -4,3 +4,3 @@
+ 
+-from billing.currency import format_usd
++from billing.currenct import format_usd
+ from billing.customer import Customer, get_billing_city
