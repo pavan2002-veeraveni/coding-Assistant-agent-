@@ -32,3 +32,6 @@ backend/.tmp/
 # OS / IDE
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*
