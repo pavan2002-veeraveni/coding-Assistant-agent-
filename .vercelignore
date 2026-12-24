@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.git
+backend/.venv
+backend/.run_workspaces
+backend/.pytest_cache
+frontend/node_modules
+**/__pycache__
+*.pyc

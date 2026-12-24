@@ -26,7 +26,10 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     del app
+    from app.core.bootstrap_demo import bootstrap_sqlite_demo
+
     broker.set_loop(asyncio.get_running_loop())
+    bootstrap_sqlite_demo()
     yield
 
 

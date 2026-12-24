@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _default_db_url() -> str:
+    if os.getenv("VERCEL") or os.getenv("DEMO_SQLITE"):
+        return "sqlite:////tmp/topic9_demo.db"
+    return "postgresql+psycopg://agentic:agentic_dev_pass@localhost:5439/coding_assistant"
+
+
 def _detect_project_root() -> Path:
-    """Resolve the repository root whether running locally or in Docker."""
+    """Resolve the repository root whether running locally, in Docker, or on Vercel."""
     here = Path(__file__).resolve()
     for candidate in (here.parents[3], here.parents[2], Path.cwd()):
         if (candidate / "workspace").exists() and (candidate / "benchmarks").exists():
@@ -30,7 +37,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 720
 
-    database_url: str = "postgresql+psycopg://agentic:agentic_dev_pass@localhost:5439/coding_assistant"
+    database_url: str = _default_db_url()
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 
     # LLM settings
@@ -73,7 +80,10 @@ class Settings(BaseSettings):
 
     @property
     def run_workspaces_dir(self) -> Path:
-        path = self.project_root / "backend" / ".run_workspaces"
+        if os.getenv("VERCEL"):
+            path = Path("/tmp/run_workspaces")
+        else:
+            path = self.project_root / "backend" / ".run_workspaces"
         path.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -84,6 +94,8 @@ class Settings(BaseSettings):
     @property
     def traces_dir(self) -> Path:
         path = self.project_root / "traces"
+        if os.getenv("VERCEL"):
+            return path
         path.mkdir(parents=True, exist_ok=True)
         return path
 
